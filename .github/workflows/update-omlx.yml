@@ -14,7 +14,56 @@ permissions:
   pull-requests: write
 
 jobs:
+  check:
+    name: Check for updates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Compare cask with latest upstream release
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          release="$(gh api "repos/jundot/omlx/releases?per_page=1")"
+          tag="$(jq -r '.[0].tag_name' <<<"$release")"
+          version="${tag#v}"
+
+          cask_version="$(grep -E '^  version "' Casks/omlx.rb | cut -d '"' -f 2 | head -n 1)"
+          sequoia_sha="$(sed -n '/on_sequoia/,/end/p' Casks/omlx.rb | sed -n 's/^[[:space:]]*sha256 "\([0-9a-f]*\)".*/\1/p' | head -n 1)"
+          tahoe_sha="$(sed -n '/on_tahoe/,/end/p' Casks/omlx.rb | sed -n 's/^[[:space:]]*sha256 "\([0-9a-f]*\)".*/\1/p' | head -n 1)"
+
+          sequoia_asset="$(jq -r --arg v "$version" '.[0].assets[] | select(.name == ("oMLX-" + $v + "-macos15-sequoia.dmg")) | .digest' <<<"$release")"
+          tahoe_asset="$(jq -r --arg v "$version" '.[0].assets[] | select(.name == ("oMLX-" + $v + "-macos26-27.dmg")) | .digest' <<<"$release")"
+
+          echo "Latest release: $version (cask: $cask_version)"
+          echo "Sequoia asset digest: ${sequoia_asset:-<missing>}"
+          echo "Tahoe asset digest: ${tahoe_asset:-<missing>}"
+
+          if [[ "$version" != "$cask_version" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "sha256:$sequoia_sha" != "$sequoia_asset" || "sha256:$tahoe_sha" != "$tahoe_asset" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          echo "Cask is up to date."
+
   update:
+    name: Update cask
+    needs: check
+    if: github.event_name == 'pull_request' || needs.check.outputs.changed == 'true'
     runs-on: macos-latest
     env:
       HOMEBREW_TAP: mikesplain/omlx
