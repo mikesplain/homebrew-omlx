@@ -24,9 +24,9 @@ brew install omlx
 
 ## Updating
 
-`.github/workflows/update-omlx.yml` runs every 6 hours and can also be triggered manually. It:
+`.github/workflows/update-omlx.yml` runs every 6 hours and can also be triggered manually. It first runs a lightweight check job (Ubuntu, no macOS runner, no DMG downloads) that compares the checked-in cask version and SHA-256 checksums against the latest upstream release from `jundot/omlx`. The full macOS update job only runs when the cask is out of date; pull request builds always run the full job.
 
-1. Reads the latest stable upstream release from `jundot/omlx`.
+1. Reads the latest upstream release from `jundot/omlx` and compares version and DMG asset digests with the cask.
 2. Finds the Sequoia and Tahoe DMG assets for that version.
 3. Recomputes SHA-256 checksums.
 4. Runs `brew audit`.
