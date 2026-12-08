@@ -1,13 +1,13 @@
 cask "omlx" do
-  version "0.8.5"
+  version "0.8.6rc1"
 
   on_sequoia :or_older do
-    sha256 "ff087eba871e4394dab2427b296c080e93c139c83cb438e8c7d861193b339e5b"
+    sha256 "b95174cfd6490c921f8ac684b316613c83ad0093948fa89246853cdcedd916e5"
 
     url "https://github.com/jundot/omlx/releases/download/v#{version}/oMLX-#{version}-macos15-sequoia.dmg"
   end
   on_tahoe :or_newer do
-    sha256 "fde2a188deaf4d80ba17a3c1d40723a05db0f90b07a33ddaa030c58d1bd49e39"
+    sha256 "409b8dfac8374c03332325c8ce4ed34340e07a0a4d6e50b865bddc8774497f1c"
 
     url "https://github.com/jundot/omlx/releases/download/v#{version}/oMLX-#{version}-macos26-27.dmg"
   end
